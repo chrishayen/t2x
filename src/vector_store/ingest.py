@@ -68,7 +68,11 @@ def ingest_book(
 
     # Title
     if title is None:
-        title = book_path.stem.replace("_", " ").replace("-", " ").title()
+        import re
+        raw = book_path.stem.replace("_", " ").replace("-", " ")
+        # Insert spaces before capital letters (CamelCase → Camel Case)
+        raw = re.sub(r'(?<!^)(?=[A-Z])', ' ', raw)
+        title = raw.title()
 
     # Build book info
     book_info = BookInfo(

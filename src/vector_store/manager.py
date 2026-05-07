@@ -117,11 +117,11 @@ class VectorStoreManager:
     # Collection management
     # -----------------------------------------------------------------------
 
-    def _get_or_create_collection(self):
+    def _get_or_create_collection(self, name: str = "books"):
         try:
-            return self.client.get_collection(name="books")
+            return self.client.get_collection(name=name)
         except Exception:
-            return self.client.create_collection(name="books")
+            return self.client.create_collection(name=name)
 
     def summary(self) -> dict[str, Any]:
         collection = self._get_or_create_collection()

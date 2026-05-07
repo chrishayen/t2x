@@ -1,0 +1,14 @@
+[project]
+name = "t2x"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic-settings>=2.0",
+    "openai>=1.0",
+    "crewai[litellm]>=1.14.3",
+    "langgraph>=1.1.10",
+    "langchain-chroma>=1.0.0",
+    "chromadb>=1.1.1",
+]

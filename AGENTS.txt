@@ -1,0 +1,3 @@
+- never use xml tool calls
+- the agent API allows multiple requests concurrently
+- the agent API has between 260k and 1 million context

@@ -12,3 +12,5 @@ class Settings(BaseSettings):
     model_name: str = "qwen/qwen3.6-27b"
     default_concurrency: int = 20
     request_timeout: float = 600.0
+    chunk_size: int = 3000
+    chunk_size: int = 3000

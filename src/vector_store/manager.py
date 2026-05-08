@@ -83,6 +83,138 @@ class VectorStoreManager:
         logger.info("Stored book '%s' (%d chars, %d words)", book_info.title, book_info.total_characters, book_info.total_words)
 
     # -----------------------------------------------------------------------
+    # Chunking
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def chunk_text(text: str, chunk_size: int = 3000) -> list[str]:
+        """Split text into chunks by paragraph, respecting chunk_size."""
+        paragraphs = text.split("\n\n")
+        chunks: list[str] = []
+        current: list[str] = []
+        current_len = 0
+
+        for para in paragraphs:
+            para_len = len(para)
+            if current_len + para_len > chunk_size and current:
+                chunks.append("\n\n".join(current))
+                current = [para]
+                current_len = para_len
+            else:
+                current.append(para)
+                current_len += para_len
+
+        if current:
+            chunks.append("\n\n".join(current))
+
+        return chunks
+
+    def ingest_chunks(self, text: str, content_hash: str, chunk_size: int = 3000) -> int:
+        """Chunk the book text and store each chunk in Chroma.
+
+        Returns the number of chunks stored.
+        """
+        chunks = self.chunk_text(text, chunk_size=chunk_size)
+        collection = self._get_or_create_collection(name="chunks")
+
+        # Clear old chunks for this book
+        existing = collection.get(where={"book_hash": content_hash})
+        if existing and existing["ids"]:
+            collection.delete(ids=existing["ids"])
+
+        ids = [f"{content_hash}_chunk_{i}" for i in range(len(chunks))]
+        metadatas = [{"book_hash": content_hash, "chunk_index": i} for i in range(len(chunks))]
+
+        collection.add(
+            documents=chunks,
+            metadatas=metadatas,
+            ids=ids,
+        )
+        logger.info("Stored %d chunks for book '%s'", len(chunks), content_hash[:12])
+        return len(chunks)
+
+    def get_chunk_count(self, content_hash: str) -> int:
+        """Return the number of chunks stored for a book."""
+        collection = self._get_or_create_collection(name="chunks")
+        results = collection.get(where={"book_hash": content_hash})
+        return len(results["ids"]) if results and results["ids"] else 0
+
+    def get_chunk(self, content_hash: str, chunk_index: int) -> str | None:
+        """Retrieve a single chunk by index."""
+        collection = self._get_or_create_collection(name="chunks")
+        chunk_id = f"{content_hash}_chunk_{chunk_index}"
+        results = collection.get(ids=[chunk_id], include=["documents"])
+        if results and results["ids"]:
+            return results["documents"][0]
+        return None
+
+    # -----------------------------------------------------------------------
+    # Chunking
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def chunk_text(text: str, chunk_size: int = 3000) -> list[str]:
+        """Split text into chunks by paragraph, respecting chunk_size."""
+        paragraphs = text.split("\n\n")
+        chunks: list[str] = []
+        current: list[str] = []
+        current_len = 0
+
+        for para in paragraphs:
+            para_len = len(para)
+            if current_len + para_len > chunk_size and current:
+                chunks.append("\n\n".join(current))
+                current = [para]
+                current_len = para_len
+            else:
+                current.append(para)
+                current_len += para_len
+
+        if current:
+            chunks.append("\n\n".join(current))
+
+        return chunks
+
+    def ingest_chunks(self, text: str, content_hash: str, chunk_size: int = 3000) -> int:
+        """Chunk the book text and store each chunk in Chroma.
+
+        Returns the number of chunks stored.
+        """
+        chunks = self.chunk_text(text, chunk_size=chunk_size)
+        collection = self._get_or_create_collection(name="chunks")
+
+        # Clear old chunks for this book
+        existing = collection.get(where={"book_hash": content_hash})
+        if existing and existing["ids"]:
+            collection.delete(ids=existing["ids"])
+
+        ids = [f"{content_hash}_chunk_{i}" for i in range(len(chunks))]
+        metadatas = [{"book_hash": content_hash, "chunk_index": i} for i in range(len(chunks))]
+
+        collection.add(
+            documents=chunks,
+            metadatas=metadatas,
+            ids=ids,
+        )
+        logger.info("Stored %d chunks for book '%s'", len(chunks), content_hash[:12])
+        return len(chunks)
+
+    def get_chunk_count(self, content_hash: str) -> int:
+        """Return the number of chunks stored for a book."""
+        collection = self._get_or_create_collection(name="chunks")
+        results = collection.get(where={"book_hash": content_hash})
+        return len(results["ids"]) if results and results["ids"] else 0
+
+    def get_chunk(self, content_hash: str, chunk_index: int) -> str | None:
+        """Retrieve a single chunk by index."""
+        collection = self._get_or_create_collection(name="chunks")
+        chunk_id = f"{content_hash}_chunk_{chunk_index}"
+        results = collection.get(ids=[chunk_id], include=["documents"])
+        if results and results["ids"]:
+            return results["documents"][0]
+        return None
+
+    # -----------------------------------------------------------------------
     # Semantic search (optional, for later pipeline stages)
     # -----------------------------------------------------------------------
 

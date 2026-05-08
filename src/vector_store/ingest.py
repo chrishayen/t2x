@@ -9,6 +9,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from config import Settings
 from src.models.chunk import BookInfo
 from src.vector_store.manager import VectorStoreManager
 
@@ -24,6 +25,7 @@ def ingest_book(
     persist_dir: str | Path = ".chroma_db",
     title: str | None = None,
     re_ingest: bool = False,
+    chunk_size: int | None = None,
 ) -> BookInfo | None:
     """Ingest a plain text book into the vector store.
 
@@ -64,7 +66,7 @@ def ingest_book(
             print(f"\nBook already ingested: {existing.title}")
             print(f"Ingested at: {existing.ingested_at}")
             print(f"Hash: {content_hash[:12]}")
-        return None
+        return existing
 
     # Title
     if title is None:
@@ -88,6 +90,12 @@ def ingest_book(
     logger.info("Storing book in Chroma...")
     t0 = time.time()
     store.ingest_book(text, book_info)
+
+    # Chunk and store chunks
+    if chunk_size is None:
+        chunk_size = Settings().chunk_size
+    num_chunks = store.ingest_chunks(text, content_hash, chunk_size=chunk_size)
+
     elapsed = time.time() - t0
 
     # Summary
@@ -99,6 +107,8 @@ def ingest_book(
     print(f"Hash:         {content_hash[:12]}")
     print(f"Characters:   {book_info.total_characters:,}")
     print(f"Words:        {book_info.total_words:,}")
+    print(f"Chunks:       {num_chunks}")
+    print(f"Chunk size:   {chunk_size}")
     print(f"Ingested at:  {book_info.ingested_at}")
     print(f"Time elapsed: {elapsed:.1f}s")
     print(f"Persist dir:  {persist_dir}")
